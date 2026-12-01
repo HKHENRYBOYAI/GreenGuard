@@ -176,5 +176,5 @@ Trigger: any change to the data columns, a rule or criterion in section 3, or a 
 3. Fix only the failing criteria and commit. Input: the fail list. Output: a new commit on GitHub.
 4. Open the live link on a phone. Input: the URL. Output: a line under "Round notes" in section 1.
 Decision rule: if any row that fails the Needs-water rule appears in the list or its count, roll back to the last passing commit before doing anything else.
-Which way to lean: [Henry writes this in his own words]
+Which way to lean: When a reading is doubtful, leave the plant off the list.
 Not written down yet: how to tell a sensor that still reports but is pushed into the wrong part of the pot.
