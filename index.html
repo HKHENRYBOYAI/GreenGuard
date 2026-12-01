@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>GreenGuard - Today</title>
 <style>
-  :root { --green:#2f6b4f; --ink:#1d2420; --muted:#5f6b64; --line:#dfe5e1; --red:#b3261e; --bg:#f6f8f6; }
+  :root { --green:#2f6b4f; --ink:#1d2420; --muted:#5f6b64; --line:#eadfce; --red:#b3261e; --bg:#fbf6ee; }
   * { box-sizing:border-box; }
   body { margin:0; font-family:-apple-system, "Segoe UI", Roboto, "Noto Sans TC", sans-serif; background:var(--bg); color:var(--ink); }
   main { max-width:440px; margin:0 auto; padding:20px 16px 40px; }
@@ -14,7 +14,7 @@
   .count { font-size:20px; font-weight:700; margin:18px 0 12px; }
   h2 { font-size:15px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); margin:26px 0 8px; }
   .card { background:#fff; border:1px solid var(--line); border-radius:12px; padding:14px; margin-bottom:10px; }
-  .card .top { display:flex; justify-content:space-between; gap:8px; align-items:baseline; }
+  .card .top { display:flex; flex-wrap:wrap; justify-content:space-between; gap:0 8px; align-items:baseline; }
   .name { font-weight:700; font-size:17px; }
   .room { color:var(--muted); font-size:14px; }
   .soil { margin:6px 0 2px; font-size:15px; }
@@ -30,6 +30,17 @@
   details { margin-top:14px; background:#fff; border:1px solid var(--line); border-radius:12px; padding:0 14px; }
   summary { min-height:48px; display:flex; align-items:center; font-weight:700; cursor:pointer; }
   #weekBody p { margin:0 0 10px; font-size:15px; }
+  .hero { display:block; width:100%; height:auto; border-radius:20px; margin:14px 0 4px; }
+  .card { display:flex; gap:12px; border-radius:18px; box-shadow:0 2px 0 #efe5d6; }
+  .card .body { flex:1; min-width:0; }
+  .art { flex:0 0 64px; width:64px; height:64px; border-radius:16px; background:#e6f4ea; position:relative; }
+  .art svg { width:64px; height:64px; display:block; }
+  .art .badge { position:absolute; right:-6px; top:-6px; width:26px; height:26px; }
+  .offline .art { background:#dcdfdd; }
+  .offline .art svg.plant { filter:grayscale(1) opacity(.55); }
+  .done .art { background:#e9f6ee; }
+  @media (max-width: 300px) { .card { flex-direction:column; } }
+  .emptyArt { display:block; width:160px; margin:6px auto 0; }
   footer { margin-top:26px; padding-top:12px; border-top:1px solid var(--line); color:var(--muted); font-size:15px; }
 </style>
 </head>
@@ -38,6 +49,25 @@
   <header>
     <h1>GreenGuard - Today</h1>
     <p id="date"></p>
+    <svg class="hero" viewBox="0 0 400 150" aria-hidden="true">
+      <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd8a8"/><stop offset="1" stop-color="#fff1dc"/></linearGradient></defs>
+      <rect width="400" height="150" fill="url(#sky)"/>
+      <circle cx="320" cy="48" r="26" fill="#ffb347"/>
+      <circle cx="320" cy="48" r="38" fill="#ffb347" opacity=".25"/>
+      <path d="M0 98 Q60 80 120 96 T250 92 T400 90 V150 H0Z" fill="#f6c99a"/>
+      <rect x="22" y="14" width="356" height="108" rx="10" fill="none" stroke="#fff" stroke-width="8"/>
+      <line x1="200" y1="14" x2="200" y2="122" stroke="#fff" stroke-width="8"/>
+      <rect x="0" y="118" width="400" height="14" rx="4" fill="#c98b5a"/>
+      <rect x="0" y="130" width="400" height="20" fill="#a86d43"/>
+      <g transform="translate(34 34) scale(1.35)" id="heroA"></g>
+      <g transform="translate(122 26) scale(1.5)" id="heroB"></g>
+      <g transform="translate(226 34) scale(1.35)" id="heroC"></g>
+      <g transform="translate(318 84)">
+        <path d="M0 12 h34 l-4 24 h-26z" fill="#4fa3d9"/><rect x="-2" y="8" width="38" height="7" rx="3" fill="#3a8cc2"/>
+        <path d="M34 18 l20 -14 l4 5 l-20 16z" fill="#3a8cc2"/><path d="M4 12 q13 -18 26 0" fill="none" stroke="#3a8cc2" stroke-width="5"/>
+        <circle cx="62" cy="8" r="3" fill="#7cc4f0"/><circle cx="66" cy="16" r="2.5" fill="#7cc4f0"/>
+      </g>
+    </svg>
   </header>
   <p class="count" id="count" aria-live="polite"></p>
   <section id="needs" aria-label="Plants that need water today"></section>
@@ -96,6 +126,41 @@ const hasReading = p => p.moisture_pct !== null && p.moisture_min_pct !== null;
 const needsWater = p => hasReading(p) && !isOffline(p) && p.moisture_pct < p.moisture_min_pct;
 const atRisk = p => needsWater(p) && p.days_below_min >= RISK_DAYS;
 
+// ---- Flat illustrations (decoration only; no text or numbers inside) ----
+const POT = `<path d="M17 42h30l-4 18H21z" fill="#d9774b"/><rect x="15" y="38" width="34" height="7" rx="3" fill="#e98d5f"/><ellipse cx="32" cy="39.5" rx="14" ry="2.2" fill="#7a4a2e"/>`;
+const leaf = (cx, cy, rx, ry, rot, c) => `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" transform="rotate(${rot} ${cx} ${cy})" fill="${c}"/>`;
+const FOLIAGE = {
+  "Pothos": leaf(24,30,6,8,-30,"#4fb36f")+leaf(38,28,6,8,30,"#3d9a5c")+leaf(31,20,6,8,0,"#5cc27c")
+    +`<path d="M46 40 q6 8 2 18" stroke="#3d9a5c" stroke-width="2" fill="none"/>`+leaf(49,52,4,5,20,"#f2d15a")+leaf(47,60,3.5,4.5,-10,"#4fb36f"),
+  "Snake plant": `<path d="M24 40 L22 10 L28 40Z" fill="#2f8a50"/><path d="M30 40 L32 4 L36 40Z" fill="#3d9a5c"/><path d="M37 40 L42 14 L42 40Z" fill="#2f8a50"/>`
+    +`<path d="M22 10 L23 40" stroke="#e8d36a" stroke-width="1.5"/><path d="M32 4 L33 40" stroke="#e8d36a" stroke-width="1.5"/>`,
+  "Boston fern": [-60,-35,-12,12,35,60].map(a=>leaf(32+Math.sin(a*Math.PI/180)*12,30-Math.cos(a*Math.PI/180)*10,3.5,13,a,a%2?"#5cc27c":"#4aac68")).join(""),
+  "Monstera": `<path d="M32 38 V28" stroke="#2f8a50" stroke-width="3"/><path d="M32 6 C48 6 53 20 46 30 C42 35 36 34 32 30 C28 34 22 35 18 30 C11 20 16 6 32 6Z" fill="#2f8a50"/>`
+    +`<path d="M32 9 V29" stroke="#5cc27c" stroke-width="1.6"/>`
+    +[[22,14,-30],[42,14,30],[19,23,-10],[45,23,10]].map(([x,y,r])=>leaf(x,y,4.5,1.6,r,"#fbf6ee")).join("")
+    +leaf(27,19,1.8,1.8,0,"#fbf6ee")+leaf(37,19,1.8,1.8,0,"#fbf6ee"),
+  "Calathea": leaf(22,26,7,13,-25,"#3f8f6a")+leaf(42,26,7,13,25,"#3f8f6a")+leaf(32,20,7,14,0,"#4aa57b")
+    +`<path d="M32 9 V31 M19 17 L25 35 M45 17 L39 35" stroke="#d9748f" stroke-width="1.6"/>`,
+  "Succulent": [0,60,120,180,240,300].map(a=>`<path d="M32 36 L${32+Math.cos(a*Math.PI/180)*14} ${30+Math.sin(a*Math.PI/180)*7} L${32+Math.cos((a+30)*Math.PI/180)*6} ${32+Math.sin((a+30)*Math.PI/180)*3}Z" fill="#8fd1a9"/>`).join("")
+    +`<path d="M32 36 L26 22 L32 26 L38 22Z" fill="#6fbf92"/>`,
+  "English ivy": `<path d="M20 38 q-6 10 -2 22 M44 38 q6 10 2 20" stroke="#2f8a50" stroke-width="2" fill="none"/>`
+    +[[24,26],[36,22],[30,32],[16,52],[48,50]].map(([x,y])=>`<path d="M${x} ${y-7} L${x+6} ${y-2} L${x+4} ${y+5} L${x-4} ${y+5} L${x-6} ${y-2}Z" fill="#3d9a5c"/>`).join(""),
+  "Peace lily": leaf(23,26,6,13,-25,"#1f6f45")+leaf(41,26,6,13,25,"#1f6f45")+`<path d="M32 38 V16" stroke="#2f8a50" stroke-width="2"/>`
+    +`<path d="M32 6 q9 8 0 18 q-9 -10 0 -18Z" fill="#ffffff" stroke="#e5e5e5"/><rect x="31" y="12" width="2.4" height="8" rx="1.2" fill="#f2d15a"/>`,
+  "Fiddle-leaf fig": `<rect x="30.5" y="18" width="3" height="21" fill="#8a5a3c"/>`+leaf(25,26,7,9,-35,"#2f8a50")+leaf(39,22,7,9,35,"#3d9a5c")+leaf(32,11,7,9,0,"#4aac68"),
+  "Basil": [[24,28],[32,22],[40,28],[28,34],[36,34],[32,30]].map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="${i===1?7:6}" fill="${i%2?"#7ed36b":"#64c25a"}"/>`).join(""),
+};
+const plantSVG = species => `<svg class="plant" viewBox="0 0 64 64" aria-hidden="true">${FOLIAGE[species] || FOLIAGE["Pothos"]}${POT}</svg>`;
+const BADGE = {
+  drop: `<svg class="badge" viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="12" fill="#fff"/><path d="M13 5 q7 8 0 15 q-7 -7 0 -15Z" fill="#4fa3d9"/></svg>`,
+  check: `<svg class="badge" viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="12" fill="#3d9a5c"/><path d="M7 13 l4 4 l8 -9" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`,
+  sleep: `<svg class="badge" viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="12" fill="#fff"/><path d="M17 6 a8 8 0 1 0 3 11 a6 6 0 1 1 -3 -11Z" fill="#8c9590"/></svg>`,
+};
+const art = (p, badge) => `<div class="art">${plantSVG(p.species)}${BADGE[badge]}</div>`;
+const EMPTY_ART = `<svg class="emptyArt" viewBox="0 0 160 90" aria-hidden="true"><ellipse cx="80" cy="82" rx="70" ry="6" fill="#efe3cf"/>
+  <g transform="translate(20 34)">${FOLIAGE["Monstera"]}${POT}</g>
+  <g transform="translate(86 36)"><path d="M0 14 h40 l-5 28 h-30z" fill="#4fa3d9"/><rect x="-2" y="9" width="44" height="8" rx="4" fill="#3a8cc2"/><path d="M5 14 q15 -22 30 0" fill="none" stroke="#3a8cc2" stroke-width="5"/><path d="M40 22 l18 8 l-2 6 l-18 -7z" fill="#3a8cc2"/></g></svg>`;
+
 const short = s => s.length > 20 ? s.slice(0, 20) + "..." : s;
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
@@ -115,30 +180,30 @@ function render() {
     n === 1 ? "1 plant needs water today" : `${n} plants need water today`;
 
   document.getElementById("needs").innerHTML = list.map(p => `
-    <article class="card" data-id="${p.plant_id}">
+    <article class="card" data-id="${p.plant_id}">${art(p, "drop")}<div class="body">
       <div class="top"><span class="name">${esc(short(p.nickname))}</span><span class="room">${esc(p.room)}</span></div>
       <div class="soil">Soil ${p.moisture_pct}% - needs ${p.moisture_min_pct}%+</div>
       <div class="water">Water today</div>
       ${atRisk(p) ? `<span class="risk">At risk: dry 3+ days</span>` : ""}
       <button type="button" data-water="${p.plant_id}">I watered it</button>
-    </article>`).join("");
+    </div></article>`).join("") + (n === 0 ? EMPTY_ART : "");
 
   const offSec = document.getElementById("offlineSection");
   offSec.hidden = offline.length === 0;
   document.getElementById("offline").innerHTML = offline.map(p => `
-    <article class="card offline" data-id="${p.plant_id}">
+    <article class="card offline" data-id="${p.plant_id}">${art(p, "sleep")}<div class="body">
       <div class="top"><span class="name">${esc(short(p.nickname))}</span><span class="room">${esc(p.room)}</span></div>
       <div class="note">${p.sensor_last_seen_h === null ? "Last reading unknown" : `Last reading ${p.sensor_last_seen_h} hours ago`} - check the sensor</div>
-    </article>`).join("");
+    </div></article>`).join("");
 
   const doneSec = document.getElementById("doneSection");
   doneSec.hidden = done.length === 0;
   document.getElementById("done").innerHTML = done.map(p => `
-    <article class="card done" data-id="${p.plant_id}">
+    <article class="card done" data-id="${p.plant_id}">${art(p, "check")}<div class="body">
       <div class="top"><span class="name">${esc(short(p.nickname))}</span><span class="room">${esc(p.room)}</span></div>
       <div class="status">Watered</div>
       <button type="button" class="undo" data-undo="${p.plant_id}">Undo</button>
-    </article>`).join("");
+    </div></article>`).join("");
 
   document.getElementById("fine").textContent = `Fine today: ${fine.length} ${fine.length === 1 ? "plant" : "plants"}`;
   renderWeek();
@@ -188,6 +253,9 @@ document.addEventListener("click", e => {
   (next || count).focus({ preventScroll: true });
 });
 
+document.getElementById("heroA").innerHTML = FOLIAGE["Pothos"] + POT;
+document.getElementById("heroB").innerHTML = FOLIAGE["Monstera"] + POT;
+document.getElementById("heroC").innerHTML = FOLIAGE["Snake plant"] + POT;
 render();
 </script>
 </body>

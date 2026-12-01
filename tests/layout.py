@@ -11,7 +11,7 @@ with sync_playwright() as pw:
         print(w, "overflow:", ov, "min button h:", btn)
         if w == 320: p.screenshot(path="/home/claude/tests/w320.png", full_page=True)
         p.close()
-    p = b.new_page(viewport={"width": 375, "height": 740}); p.goto(url)
-    p.evaluate("document.documentElement.style.fontSize='200%'; document.body.style.zoom='2'")
-    print("200% zoom overflow:", p.evaluate("document.documentElement.scrollWidth > window.innerWidth"))
+    # browser zoom 200% on a 375 px phone reflows like a 188 px wide viewport
+    p = b.new_page(viewport={"width": 188, "height": 740}); p.goto(url)
+    print("200% zoom (188 px) overflow:", p.evaluate("document.documentElement.scrollWidth > window.innerWidth"))
     b.close()
