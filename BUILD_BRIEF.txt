@@ -87,8 +87,9 @@ Ask a person only if: a species needs a limit other than 6 hours.
 Done when:
 - [ ] Given the list shows 4 plants, When Mei taps "I watered it" on Peace, Then, without reload, Peace leaves the list, the count reads "3 plants need water today", and Peace appears under "Done today" marked "Watered".
 - [ ] Given Peace is under "Done today", When Mei looks at its card, Then it has no "I watered it" button.
+- [ ] (Round 2, Part D check) Given Mei tapped "I watered it" on the wrong plant (for example a double tap marks Peace and then Fernie), When she taps "Undo" on that plant's card under "Done today", Then, without reload, the plant returns to the needs-water list in its sorted place with its At-risk label if it had one, and the count goes back up by one.
 Edge cases: Last plant watered: "No plant needs water today." Reload: back to 4 plants (taps not saved).
-Ask a person only if: you believe release one needs an undo button.
+Ask a person only if: you believe release one needs an undo button. (A person decided yes in Round 2: "wrong plant marked watered" was the most common type in the error analysis, 5 of 20.)
 
 ### S05 As Mei, I want plants that have been dry for days to stand out, so that I water those first.
 Done when:

@@ -25,6 +25,7 @@
   .offline { background:#eceeed; color:#4a524e; }
   .offline .note { margin-top:6px; font-size:15px; }
   .done .status { margin-top:6px; color:var(--green); font-weight:700; }
+  button.undo { background:#fff; color:var(--green); border:2px solid var(--green); }
   .empty { color:var(--muted); }
   details { margin-top:14px; background:#fff; border:1px solid var(--line); border-radius:12px; padding:0 14px; }
   summary { min-height:48px; display:flex; align-items:center; font-weight:700; cursor:pointer; }
@@ -136,6 +137,7 @@ function render() {
     <article class="card done" data-id="${p.plant_id}">
       <div class="top"><span class="name">${esc(short(p.nickname))}</span><span class="room">${esc(p.room)}</span></div>
       <div class="status">Watered</div>
+      <button type="button" class="undo" data-undo="${p.plant_id}">Undo</button>
     </article>`).join("");
 
   document.getElementById("fine").textContent = `Fine today: ${fine.length} ${fine.length === 1 ? "plant" : "plants"}`;
@@ -167,6 +169,14 @@ function renderWeek() {
 }
 
 document.addEventListener("click", e => {
+  const undo = e.target.getAttribute && e.target.getAttribute("data-undo");
+  if (undo) {
+    watered.delete(undo);
+    render();
+    const back = document.querySelector(`[data-water="${undo}"]`);
+    if (back) back.focus({ preventScroll: true });
+    return;
+  }
   const id = e.target.getAttribute && e.target.getAttribute("data-water");
   if (!id) return;
   watered.add(id);
