@@ -98,11 +98,24 @@ Done when:
 Edge cases: Offline and dry 3+ days: no label (S03 wins).
 Ask a person only if: the label seems to need the guarantee.
 
+### S13 (Round 2) As Mei, I want a short summary of my week's watering, so that I can see whether my care is keeping up without reading every card.
+Written before building, from the Move 1 assumption list (the week, what "watered" means, offline plants, placement, tone).
+Done when:
+- [ ] Given the sample data, When Mei opens "This week" below the footer, Then it reads "This week: 2026-11-20 to 2026-11-26" and "Watered this week: 6 of 10 plants" (last_watered inside the 7 days, today included).
+- [ ] Given Mei taps "I watered it" on Peace, When she opens "This week", Then, without reload, it reads "Watered this week: 7 of 10 plants".
+- [ ] Given the sample data, When Mei opens "This week", Then it reads "Still dry, not watered this week: Peace, Ivy" (online, below minimum, last_watered before the week; most days_below_min first).
+- [ ] Given Cally (9 h) and Basil (12 h), When Mei opens "This week", Then they appear only in "Sensor offline, moisture unknown: Cally, Basil" and never under "Still dry".
+- [ ] SHOULD NOT: the report show a score, grade, streak, verdict word (good, bad, great, well done), a number of waterings, or a water amount.
+- [ ] SHOULD NOT: "This week" be open on load, sit above the needs-water list, or change the list or its count.
+Edge cases: last_watered blank or after today → "Last watered: unknown" and left out of the counts. Nobody still dry → "Still dry, not watered this week: none". All watered → "Watered this week: 10 of 10 plants" with no praise.
+Ask a person only if: a plant's last_watered is blank in the data.
+
 
 ## 4. Out of scope and autonomy
 
 Do not build:
-- Later stories S06-S13: pairing, species picker, low-light tip, away mode, claims, billing, weekly report.
+- Later stories S06-S12: pairing, species picker, low-light tip, away mode, claims, billing. (S13 weekly report moved into Round 2.)
+- In the weekly report: no watering counts per plant (the data has one last_watered date, not a history), no scores, streaks or "good week" verdicts, no care tips, and no attempt to explain data that looks inconsistent.
 - Accounts, login, or an add-plant form.
 - Push notifications, reminders or emails.
 - Moisture history charts (the data has one reading per plant).

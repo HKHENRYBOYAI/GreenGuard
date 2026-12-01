@@ -26,6 +26,9 @@
   .offline .note { margin-top:6px; font-size:15px; }
   .done .status { margin-top:6px; color:var(--green); font-weight:700; }
   .empty { color:var(--muted); }
+  details { margin-top:14px; background:#fff; border:1px solid var(--line); border-radius:12px; padding:0 14px; }
+  summary { min-height:48px; display:flex; align-items:center; font-weight:700; cursor:pointer; }
+  #weekBody p { margin:0 0 10px; font-size:15px; }
   footer { margin-top:26px; padding-top:12px; border-top:1px solid var(--line); color:var(--muted); font-size:15px; }
 </style>
 </head>
@@ -46,6 +49,10 @@
     <div id="done"></div>
   </section>
   <footer id="fine"></footer>
+  <details id="week">
+    <summary>This week</summary>
+    <div id="weekBody"></div>
+  </details>
 </main>
 <script>
 // Sample data from BUILD_BRIEF.txt section 5 (typed in; fake).
@@ -131,6 +138,31 @@ function render() {
     </article>`).join("");
 
   document.getElementById("fine").textContent = `Fine today: ${fine.length} plants`;
+  renderWeek();
+}
+
+// S13 weekly report: rolling 7 days ending today, from last_watered only.
+const WEEK_START = "2026-11-20";
+function lastWatered(p) {
+  if (watered.has(p.plant_id)) return TODAY;                 // tapped this session
+  const d = p.last_watered;
+  return /^\d{4}-\d{2}-\d{2}$/.test(d) && d <= TODAY ? d : null; // blank or future = unknown
+}
+function renderWeek() {
+  const known = plants.filter(p => lastWatered(p) !== null);
+  const inWeek = known.filter(p => lastWatered(p) >= WEEK_START);
+  const stillDry = plants
+    .filter(p => needsWater(p) && lastWatered(p) !== null && lastWatered(p) < WEEK_START)
+    .sort((a, b) => b.days_below_min - a.days_below_min || a.nickname.localeCompare(b.nickname));
+  const off = plants.filter(isOffline);
+  const unknown = plants.filter(p => lastWatered(p) === null);
+  const join = arr => arr.length ? arr.map(p => esc(short(p.nickname))).join(", ") : "none";
+  document.getElementById("weekBody").innerHTML = `
+    <p>This week: ${WEEK_START} to ${TODAY}</p>
+    <p>Watered this week: ${inWeek.length} of ${known.length} plants</p>
+    <p>Still dry, not watered this week: ${join(stillDry)}</p>
+    ${off.length ? `<p>Sensor offline, moisture unknown: ${join(off)}</p>` : ""}
+    ${unknown.map(p => `<p>${esc(short(p.nickname))} - Last watered: unknown</p>`).join("")}`;
 }
 
 document.addEventListener("click", e => {
