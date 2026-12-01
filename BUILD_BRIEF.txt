@@ -29,6 +29,8 @@ Count: When to water 5; Number confusion 2; Offline unnoticed 2; Replacement dou
 
 Decision (a person): Fix "When to water" first (5 of 10 notes), because it protects the promise that Mei knows in seconds which plants need water today.
 
+Round 2 notes: 20 simulated uses run on the published page (instructor allowed simulation) - Wrong plant marked 5; No problem 6; Taps lost on reload 3; Fine plants not named 2; Offline next step unclear 2; Fixed date 2. Fresh audit: 10 findings, 8 real, 4 fixed. Criteria: 14 of 21 passed in class, 21 of 21 now.
+
 Not deciding yet: "Replacement doubt". There is one note, and no tester has tried a claim, so we do not know which rule people worry about.
 
 Persona: Mei, 26, office worker in a small Taipei studio with 10 plants. She lost 3 plants last year.
@@ -41,7 +43,7 @@ Promise: When Mei opens GreenGuard in the morning, she can tell within 10 second
 | Journey stage        | Activity on the map               | Stories                                                              | In release one |
 |----------------------|-----------------------------------|----------------------------------------------------------------------|----------------|
 | 1. Get started       | A1 Add a plant                    | S06 Pair a new sensor; S07 Pick the plant's species                  | none           |
-| 2. Morning check     | A2 See what needs water today     | S01 Needs-water list; S02 Plain reason on each card; S13 Weekly report | S01, S02     |
+| 2. Morning check     | A2 See what needs water today     | S01 Needs-water list; S02 Plain reason on each card; S13 Weekly report | S01, S02 (+S13 in Round 2) |
 | 3. Notice trouble    | A3 Spot sensor or plant problems  | S03 Offline sensor section; S05 At-risk label; S08 Low-light tip     | S03, S05       |
 | 4. Care              | A4 Water and record it            | S04 Mark as watered; S09 Away mode for weekends                      | S04            |
 | 5. Plant dies        | A5 Claim a replacement            | S10 File a claim; S11 Claim status                                   | none           |
@@ -164,3 +166,15 @@ Hole, quoted (S01): [AI] "After she taps three times, the brief doesn't say what
 Before (S01 Edge cases): Ties in days_below_min sort by nickname A-Z. No plant to water: "No plant needs water today." and count 0.
 After (S01 Edge cases): Ties in days_below_min sort by nickname A-Z. One plant left: count reads "1 plant needs water today". No plant to water: "No plant needs water today." and count 0.
 Left alone (S02): The reviewer asked how much water Mei should give. Not changed: the data has no watering amount, and S02 keeps a SHOULD NOT against stating one, so we will not invent a number.
+
+
+## 7. Workflow doc: keeping release one true after launch
+
+Trigger: any change to the data columns, a rule or criterion in section 3, or a failed check on the live page.
+1. Edit BUILD_BRIEF.txt. Input: the change. Output: the updated story and its criteria in section 3.
+2. Run tests/check.py on index.html. Input: index.html. Output: pass or fail for every criterion.
+3. Fix only the failing criteria and commit. Input: the fail list. Output: a new commit on GitHub.
+4. Open the live link on a phone. Input: the URL. Output: a line under "Round notes" in section 1.
+Decision rule: if any row that fails the Needs-water rule appears in the list or its count, roll back to the last passing commit before doing anything else.
+Which way to lean: [Henry writes this in his own words]
+Not written down yet: how to tell a sensor that still reports but is pushed into the wrong part of the pot.
