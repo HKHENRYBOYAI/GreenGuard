@@ -1,0 +1,152 @@
+# Build brief: GreenGuard, release one
+
+## 0. How to work
+
+You are building release one of the product described in this brief. Everything you need is below: what users said, what the team decided and the promise (section 1), the story map (section 2), the release-one tasks with their checks (section 3), what is out of scope and how much the product may do on its own (section 4), and the screen, what is fake, and the sample data (section 5). Build it as one file, index.html, with no login, no server and no external libraries, that opens in a browser and uses only the sample data in section 5. Before writing any code, do two things, then stop and wait for my answers. First, list your plan: one line per task in section 3, saying what you will build for it. Second, list at most 5 questions about anything the brief leaves open, and for each one write the default you will use if I do not answer. After I answer, build only the tasks in section 3. Treat every SHOULD NOT line as a check that must pass. Do not build anything that appears only in section 2 or is marked as not decided yet, and do not let the product do more on its own than the autonomy level in section 4 allows. When you finish, list each check and say how I can try it on the page, and write ASSUMED next to anything you decided without asking. Do not add features that are not in section 3, such as accounts, ratings or numbers the data does not have, and do not invent data.
+
+
+## 1. Feedback synthesis
+
+Sources: 10 notes from 3 kinds of source (invented for this assignment, as the instructor allowed).
+- Interview: 4 new conversations this week (Nov 23-25) with a paper sketch of the Today screen. Task: "It is 8 a.m. and you leave in one minute. Which plants do you water?"
+- Group post: 3 posts in a Taipei house-plant Facebook group.
+- Review: 3 app-store reviews of an existing plant-sensor app.
+
+| #   | Source              | What the person said (word for word) or did (observed)                          | Type              |
+|-----|---------------------|----------------------------------------------------------------------------------|-------------------|
+| N1  | Interview, Tester A | 0:45 "I just want it to tell me: water or don't water."                          | When to water     |
+| N2  | Interview, Tester A | 1:30 Read all 6 cards one by one before choosing; took about 40 seconds.          | When to water     |
+| N3  | Interview, Tester B | 0:20 "18 percent... is that low? For a pothos?"                                   | Number confusion  |
+| N4  | Interview, Tester C | 1:05 Chose the snake plant, which was above its minimum. Said "it looked dry."    | When to water     |
+| N5  | Interview, Tester D | 2:10 "If the sensor dies, would I even know?"                                     | Offline unnoticed |
+| N6  | Group post          | "My fern died while the app still showed last week's reading."                    | Offline unnoticed |
+| N7  | Group post          | "I never know if I'm overwatering or underwatering."                              | When to water     |
+| N8  | Group post          | "The guarantee sounds nice, but what counts as my fault?"                         | Replacement doubt |
+| N9  | Review              | "Graphs are pretty but I still don't know when to water."                         | When to water     |
+| N10 | Review              | "Lux 250 - what am I supposed to do with that?"                                   | Number confusion  |
+
+Count: When to water 5; Number confusion 2; Offline unnoticed 2; Replacement doubt 1.
+
+Decision (a person): Fix "When to water" first (5 of 10 notes), because it protects the promise that Mei knows in seconds which plants need water today.
+
+Not deciding yet: "Replacement doubt". There is one note, and no tester has tried a claim, so we do not know which rule people worry about.
+
+Persona: Mei, 26, office worker in a small Taipei studio with 10 plants. She lost 3 plants last year.
+Situation: Weekday, 8 a.m., shoes on, one hand free, about one minute before she leaves.
+Promise: When Mei opens GreenGuard in the morning, she can tell within 10 seconds which plants need water today, and no plant that is already wet enough, or whose sensor is offline, is ever on that list.
+
+
+## 2. From journey to story map
+
+| Journey stage        | Activity on the map               | Stories                                                              | In release one |
+|----------------------|-----------------------------------|----------------------------------------------------------------------|----------------|
+| 1. Get started       | A1 Add a plant                    | S06 Pair a new sensor; S07 Pick the plant's species                  | none           |
+| 2. Morning check     | A2 See what needs water today     | S01 Needs-water list; S02 Plain reason on each card; S13 Weekly report | S01, S02     |
+| 3. Notice trouble    | A3 Spot sensor or plant problems  | S03 Offline sensor section; S05 At-risk label; S08 Low-light tip     | S03, S05       |
+| 4. Care              | A4 Water and record it            | S04 Mark as watered; S09 Away mode for weekends                      | S04            |
+| 5. Plant dies        | A5 Claim a replacement            | S10 File a claim; S11 Claim status                                   | none           |
+| 6. Stay subscribed   | A6 Manage the plan                | S12 Monthly bill and plan change                                     | none           |
+
+Release-one sentence: [AI] Release one takes Mei from A2, opening her morning check, to A4, recording that she watered a plant; adding plants, low-light tips, weekly reports, away mode, replacement claims and billing wait for later.
+
+
+## 3. Release-one tasks
+
+Rules (Section 5 Data):
+- Needs water = moisture_pct < moisture_min_pct AND sensor_last_seen_h <= 6.
+- Offline = sensor_last_seen_h > 6.
+- At risk = Needs water AND days_below_min >= 3.
+
+Bar: 0 of the 10 rows that fail the Needs-water rule appear in the list or its count, on load and after every tap.
+
+### S01 As Mei, I want one list of the plants that need water today, so that I decide without reading every card.
+Done when:
+- [ ] Given the sample data, When the page loads, Then the list shows exactly Peace, Fernie, Ivy, Leafy in that order (most days_below_min first) and the count line reads "4 plants need water today".
+- [ ] Given Spike (12, minimum 10) and Sunny (8, minimum 5), When the page loads, Then neither is listed.
+- [ ] SHOULD NOT: a plant with moisture_pct at or above moisture_min_pct appear in the list or count.
+Edge cases: Ties in days_below_min sort by nickname A-Z. One plant left: count reads "1 plant needs water today". No plant to water: "No plant needs water today." and count 0.
+Ask a person only if: a row has a blank moisture value.
+
+### S02 As Mei, I want each card to say why in plain words, so that I needn't guess what a percentage means.
+Done when:
+- [ ] Given Leafy (18, minimum 25), When the page loads, Then Leafy's card shows "Soil 18% - needs 25%+" and the words "Water today".
+- [ ] Given any card in the list, When the page loads, Then it shows nickname, room, moisture and minimum, and no other number except the S05 label.
+- [ ] SHOULD NOT: any card state an amount of water (ml, cups, litres); the data has none.
+Edge cases: Nicknames over 20 characters are cut with "...".
+Ask a person only if: you think a watering amount is needed.
+
+### S03 As Mei, I want plants with a silent sensor shown apart, so that an old reading never tells me what to do.
+Done when:
+- [ ] Given Cally (last seen 9 h) and Basil (last seen 12 h), When the page loads, Then both appear only under "Sensor offline" with "Last reading 9 hours ago - check the sensor" (12 for Basil), and neither is in the list or count.
+- [ ] Given Mona (last seen 3 h), When the page loads, Then Mona is not under "Sensor offline".
+- [ ] SHOULD NOT: an offline plant show "Water today" or the At-risk label.
+Edge cases: Exactly 6 h counts as online. No offline plants: section hidden.
+Ask a person only if: a species needs a limit other than 6 hours.
+
+### S04 As Mei, I want to tap once after watering, so that only what is left shows.
+Done when:
+- [ ] Given the list shows 4 plants, When Mei taps "I watered it" on Peace, Then, without reload, Peace leaves the list, the count reads "3 plants need water today", and Peace appears under "Done today" marked "Watered".
+- [ ] Given Peace is under "Done today", When Mei looks at its card, Then it has no "I watered it" button.
+Edge cases: Last plant watered: "No plant needs water today." Reload: back to 4 plants (taps not saved).
+Ask a person only if: you believe release one needs an undo button.
+
+### S05 As Mei, I want plants that have been dry for days to stand out, so that I water those first.
+Done when:
+- [ ] Given Peace (5 days), Fernie (4) and Ivy (3), When the page loads, Then each of their cards shows a red label "At risk: dry 3+ days", and Leafy (2 days) shows no label.
+- [ ] Given Mei taps "I watered it" on Ivy, When Ivy moves to "Done today", Then Ivy shows no label.
+- [ ] SHOULD NOT: any text on the page say a plant "is covered", "will be replaced" or "qualifies for replacement".
+Edge cases: Offline and dry 3+ days: no label (S03 wins).
+Ask a person only if: the label seems to need the guarantee.
+
+
+## 4. Out of scope and autonomy
+
+Do not build:
+- Later stories S06-S13: pairing, species picker, low-light tip, away mode, claims, billing, weekly report.
+- Accounts, login, or an add-plant form.
+- Push notifications, reminders or emails.
+- Moisture history charts (the data has one reading per plant).
+- Watering amounts, light, temperature, or any number not in the data.
+- An AI chat or "plant doctor".
+
+Autonomy: Release one only lists and labels. The most tempting point is S10, judging a dead plant eligible for replacement. It starts at "suggests (user confirms)": the app may offer a claim, Mei submits it, and the app never approves claims, charges cards or orders plants itself.
+
+
+## 5. Spec with prototype
+
+Try first: Open the page, read "4 plants need water today", tap "I watered it" on Peace, see the count become 3 and Peace move to "Done today".
+
+Real in the prototype: list, order, count, labels and offline section are computed from the data.
+Fake in the prototype: typed-in data; moisture never rises; taps lost on reload; "today" fixed at 2026-11-26.
+
+Screen (one phone-sized page, top to bottom):
+1. "GreenGuard - Today" and the date.
+2. Count line: "4 plants need water today".
+3. Needs-water cards: nickname, room, "Soil X% - needs Y%+", "Water today", red At-risk label if any, "I watered it" button.
+4. "Sensor offline" section with grey cards.
+5. "Done today" section.
+6. Footer: "Fine today: 4 plants" (plants that are not in the list, not offline and not watered today).
+
+Open question: Name fine plants in the footer, or only count them? Default: count.
+
+Data (CSV):
+plant_id,nickname,species,room,moisture_pct,moisture_min_pct,days_below_min,sensor_last_seen_h,last_watered
+P01,Leafy,Pothos,Living room,18,25,2,1,2026-11-20
+P02,Spike,Snake plant,Bedroom,12,10,0,2,2026-11-10
+P03,Fernie,Boston fern,Bathroom,35,45,4,1,2026-11-23
+P04,Mona,Monstera,Living room,40,30,0,3,2026-11-22
+P05,Cally,Calathea,Study,28,40,1,9,2026-11-21
+P06,Sunny,Succulent,Balcony,8,5,0,1,2026-11-15
+P07,Ivy,English ivy,Kitchen,20,30,3,2,2026-11-19
+P08,Peace,Peace lily,Office desk,22,35,5,4,2026-11-18
+P09,Figgy,Fiddle-leaf fig,Living room,33,30,0,1,2026-11-24
+P10,Basil,Basil,Kitchen,26,40,0,12,2026-11-24
+
+
+## 6. Persona review
+
+Reviewer given: Mei, 26, at 8 a.m. with shoes on, one hand free, about one minute, a small phone in a dim entryway, not a plant expert; plus the whole brief.
+Hole, quoted (S01): [AI] "After she taps three times, the brief doesn't say what the count line reads for one plant. '1 plants need water today' looks like a bug."
+Before (S01 Edge cases): Ties in days_below_min sort by nickname A-Z. No plant to water: "No plant needs water today." and count 0.
+After (S01 Edge cases): Ties in days_below_min sort by nickname A-Z. One plant left: count reads "1 plant needs water today". No plant to water: "No plant needs water today." and count 0.
+Left alone (S02): The reviewer asked how much water Mei should give. Not changed: the data has no watering amount, and S02 keeps a SHOULD NOT against stating one, so we will not invent a number.

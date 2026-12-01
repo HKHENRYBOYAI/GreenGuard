@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GreenGuard - Today</title>
+<style>
+  :root { --green:#2f6b4f; --ink:#1d2420; --muted:#5f6b64; --line:#dfe5e1; --red:#b3261e; --bg:#f6f8f6; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:-apple-system, "Segoe UI", Roboto, "Noto Sans TC", sans-serif; background:var(--bg); color:var(--ink); }
+  main { max-width:440px; margin:0 auto; padding:20px 16px 40px; }
+  header h1 { font-size:22px; margin:0; color:var(--green); }
+  header p { margin:4px 0 0; color:var(--muted); font-size:14px; }
+  .count { font-size:20px; font-weight:700; margin:18px 0 12px; }
+  h2 { font-size:15px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); margin:26px 0 8px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:12px; padding:14px; margin-bottom:10px; }
+  .card .top { display:flex; justify-content:space-between; gap:8px; align-items:baseline; }
+  .name { font-weight:700; font-size:17px; }
+  .room { color:var(--muted); font-size:14px; }
+  .soil { margin:6px 0 2px; font-size:15px; }
+  .water { font-weight:700; color:var(--green); }
+  .risk { display:inline-block; margin-top:8px; background:var(--red); color:#fff; font-size:13px; font-weight:700; padding:3px 8px; border-radius:6px; }
+  button { margin-top:12px; width:100%; min-height:48px; font-size:16px; font-weight:700; border:0; border-radius:10px; background:var(--green); color:#fff; cursor:pointer; }
+  button:focus-visible { outline:3px solid #f2b705; outline-offset:2px; }
+  .offline { background:#eceeed; color:#4a524e; }
+  .offline .note { margin-top:6px; font-size:15px; }
+  .done .status { margin-top:6px; color:var(--green); font-weight:700; }
+  .empty { color:var(--muted); }
+  footer { margin-top:26px; padding-top:12px; border-top:1px solid var(--line); color:var(--muted); font-size:15px; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>GreenGuard - Today</h1>
+    <p id="date"></p>
+  </header>
+  <p class="count" id="count" aria-live="polite"></p>
+  <section id="needs" aria-label="Plants that need water today"></section>
+  <section id="offlineSection" hidden>
+    <h2>Sensor offline</h2>
+    <div id="offline"></div>
+  </section>
+  <section id="doneSection" hidden>
+    <h2>Done today</h2>
+    <div id="done"></div>
+  </section>
+  <footer id="fine"></footer>
+</main>
+<script>
+// Sample data from BUILD_BRIEF.txt section 5 (typed in; fake).
+const CSV = `plant_id,nickname,species,room,moisture_pct,moisture_min_pct,days_below_min,sensor_last_seen_h,last_watered
+P01,Leafy,Pothos,Living room,18,25,2,1,2026-11-20
+P02,Spike,Snake plant,Bedroom,12,10,0,2,2026-11-10
+P03,Fernie,Boston fern,Bathroom,35,45,4,1,2026-11-23
+P04,Mona,Monstera,Living room,40,30,0,3,2026-11-22
+P05,Cally,Calathea,Study,28,40,1,9,2026-11-21
+P06,Sunny,Succulent,Balcony,8,5,0,1,2026-11-15
+P07,Ivy,English ivy,Kitchen,20,30,3,2,2026-11-19
+P08,Peace,Peace lily,Office desk,22,35,5,4,2026-11-18
+P09,Figgy,Fiddle-leaf fig,Living room,33,30,0,1,2026-11-24
+P10,Basil,Basil,Kitchen,26,40,0,12,2026-11-24`;
+
+const TODAY = "2026-11-26";          // fixed "today" (fake)
+const OFFLINE_AFTER_H = 6;           // exactly 6 h counts as online
+const RISK_DAYS = 3;
+
+function parse(csv) {
+  const [head, ...rows] = csv.trim().split("\n");
+  const keys = head.split(",");
+  return rows.map(r => {
+    const v = r.split(",");
+    const o = {};
+    keys.forEach((k, i) => o[k] = (v[i] ?? "").trim());
+    ["moisture_pct","moisture_min_pct","days_below_min","sensor_last_seen_h"].forEach(k => {
+      o[k] = o[k] === "" ? null : Number(o[k]);
+    });
+    return o;
+  });
+}
+
+const plants = parse(CSV);
+const watered = new Set();            // taps are not saved; reload resets
+
+const isOffline = p => p.sensor_last_seen_h > OFFLINE_AFTER_H;
+const hasReading = p => p.moisture_pct !== null && p.moisture_min_pct !== null;
+const needsWater = p => hasReading(p) && !isOffline(p) && p.moisture_pct < p.moisture_min_pct;
+const atRisk = p => needsWater(p) && p.days_below_min >= RISK_DAYS;
+
+const short = s => s.length > 20 ? s.slice(0, 20) + "..." : s;
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+function render() {
+  const list = plants
+    .filter(p => needsWater(p) && !watered.has(p.plant_id))
+    .sort((a, b) => b.days_below_min - a.days_below_min || a.nickname.localeCompare(b.nickname));
+  const offline = plants.filter(isOffline);
+  const done = plants.filter(p => watered.has(p.plant_id));
+  const fine = plants.filter(p => !isOffline(p) && !needsWater(p) && !watered.has(p.plant_id));
+
+  document.getElementById("date").textContent = TODAY;
+
+  const n = list.length;
+  document.getElementById("count").textContent =
+    n === 0 ? "No plant needs water today." :
+    n === 1 ? "1 plant needs water today" : `${n} plants need water today`;
+
+  document.getElementById("needs").innerHTML = list.map(p => `
+    <article class="card" data-id="${p.plant_id}">
+      <div class="top"><span class="name">${esc(short(p.nickname))}</span><span class="room">${esc(p.room)}</span></div>
+      <div class="soil">Soil ${p.moisture_pct}% - needs ${p.moisture_min_pct}%+</div>
+      <div class="water">Water today</div>
+      ${atRisk(p) ? `<span class="risk">At risk: dry 3+ days</span>` : ""}
+      <button type="button" data-water="${p.plant_id}">I watered it</button>
+    </article>`).join("");
+
+  const offSec = document.getElementById("offlineSection");
+  offSec.hidden = offline.length === 0;
+  document.getElementById("offline").innerHTML = offline.map(p => `
+    <article class="card offline" data-id="${p.plant_id}">
+      <div class="top"><span class="name">${esc(short(p.nickname))}</span><span class="room">${esc(p.room)}</span></div>
+      <div class="note">Last reading ${p.sensor_last_seen_h} hours ago - check the sensor</div>
+    </article>`).join("");
+
+  const doneSec = document.getElementById("doneSection");
+  doneSec.hidden = done.length === 0;
+  document.getElementById("done").innerHTML = done.map(p => `
+    <article class="card done" data-id="${p.plant_id}">
+      <div class="top"><span class="name">${esc(short(p.nickname))}</span><span class="room">${esc(p.room)}</span></div>
+      <div class="status">Watered</div>
+    </article>`).join("");
+
+  document.getElementById("fine").textContent = `Fine today: ${fine.length} plants`;
+}
+
+document.addEventListener("click", e => {
+  const id = e.target.getAttribute && e.target.getAttribute("data-water");
+  if (!id) return;
+  watered.add(id);
+  render();
+});
+
+render();
+</script>
+</body>
+</html>
