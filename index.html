@@ -89,7 +89,8 @@ function parse(csv) {
 const plants = parse(CSV);
 const watered = new Set();            // taps are not saved; reload resets
 
-const isOffline = p => p.sensor_last_seen_h > OFFLINE_AFTER_H;
+// Unknown sensor time counts as offline, so an old or missing reading never says "Water today".
+const isOffline = p => p.sensor_last_seen_h === null || p.sensor_last_seen_h > OFFLINE_AFTER_H;
 const hasReading = p => p.moisture_pct !== null && p.moisture_min_pct !== null;
 const needsWater = p => hasReading(p) && !isOffline(p) && p.moisture_pct < p.moisture_min_pct;
 const atRisk = p => needsWater(p) && p.days_below_min >= RISK_DAYS;
@@ -103,7 +104,7 @@ function render() {
     .sort((a, b) => b.days_below_min - a.days_below_min || a.nickname.localeCompare(b.nickname));
   const offline = plants.filter(isOffline);
   const done = plants.filter(p => watered.has(p.plant_id));
-  const fine = plants.filter(p => !isOffline(p) && !needsWater(p) && !watered.has(p.plant_id));
+  const fine = plants.filter(p => hasReading(p) && !isOffline(p) && !needsWater(p) && !watered.has(p.plant_id));
 
   document.getElementById("date").textContent = TODAY;
 
@@ -126,7 +127,7 @@ function render() {
   document.getElementById("offline").innerHTML = offline.map(p => `
     <article class="card offline" data-id="${p.plant_id}">
       <div class="top"><span class="name">${esc(short(p.nickname))}</span><span class="room">${esc(p.room)}</span></div>
-      <div class="note">Last reading ${p.sensor_last_seen_h} hours ago - check the sensor</div>
+      <div class="note">${p.sensor_last_seen_h === null ? "Last reading unknown" : `Last reading ${p.sensor_last_seen_h} hours ago`} - check the sensor</div>
     </article>`).join("");
 
   const doneSec = document.getElementById("doneSection");
@@ -137,7 +138,7 @@ function render() {
       <div class="status">Watered</div>
     </article>`).join("");
 
-  document.getElementById("fine").textContent = `Fine today: ${fine.length} plants`;
+  document.getElementById("fine").textContent = `Fine today: ${fine.length} ${fine.length === 1 ? "plant" : "plants"}`;
   renderWeek();
 }
 
@@ -170,6 +171,11 @@ document.addEventListener("click", e => {
   if (!id) return;
   watered.add(id);
   render();
+  // keep keyboard / screen-reader users in place: focus the next button, or the count line
+  const next = document.querySelector("#needs button");
+  const count = document.getElementById("count");
+  count.tabIndex = -1;
+  (next || count).focus({ preventScroll: true });
 });
 
 render();
